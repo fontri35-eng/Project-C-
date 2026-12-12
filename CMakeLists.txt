@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.15)
+project(geometry LANGUAGES CXX)
+add_library(geometry src/primitives.cpp src/polygon.cpp src/ellipse.cpp src/rectangle.cpp src/triangle.cpp)
+target_include_directories(geometry PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_features(geometry PUBLIC cxx_std_17)
