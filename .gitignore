@@ -1,0 +1,9 @@
+build/
+cmake-build-*/
+.DS_Store
+.idea/
+.vscode/
+*.o
+*.a
+*.out
+*.zip
