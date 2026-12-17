@@ -18,6 +18,9 @@ Point Rotated(Point point, Point center, double angle) {
 }
 Point Reflected(Point point, const Line& axis) {
     const double dx = axis.p2.x - axis.p1.x, dy = axis.p2.y - axis.p1.y;
+    if (dx == 0 && dy == 0) {
+        throw std::invalid_argument("Invalid line");
+    }
     const double t = ((point.x - axis.p1.x) * dx + (point.y - axis.p1.y) * dy)
                      / (dx * dx + dy * dy);
     return {2 * (axis.p1.x + t * dx) - point.x, 2 * (axis.p1.y + t * dy) - point.y};
@@ -27,7 +30,11 @@ Point Scaled(Point point, Point center, double coefficient) {
             center.y + coefficient * (point.y - center.y)};
 }
 }
-Point::Point(double x, double y) : x(x), y(y) {}
+Point::Point(double x, double y) : x(x), y(y) {
+    if (!std::isfinite(x) || !std::isfinite(y)) {
+        throw std::invalid_argument("Coordinates must be finite");
+    }
+}
 bool Point::operator==(const Point& other) const {
     using geometry_detail::epsilon;
     return std::abs(x - other.x) <= epsilon && std::abs(y - other.y) <= epsilon;
@@ -53,6 +60,9 @@ double Distance(const Point& first, const Point& second) {
     return std::hypot(second.x - first.x, second.y - first.y);
 }
 double Distance(const Point& point, const Line& line) {
+    if (line.p1.x == line.p2.x && line.p1.y == line.p2.y) {
+        throw std::invalid_argument("Invalid line");
+    }
     return std::abs(geometry_detail::Cross(line.p1, line.p2, point)) / Distance(line.p1, line.p2);
 }
 double Distance(const Line& line, const Point& point) { return Distance(point, line); }

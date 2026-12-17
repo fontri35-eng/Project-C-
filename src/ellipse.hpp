@@ -25,7 +25,7 @@ private:
     Point first_, second_;
     double distanceSum_;
 };
-class Circle : public Ellipse {
+class Circle final : public Ellipse {
 public:
     Circle(Point center, double radius);
     double Radius() const;

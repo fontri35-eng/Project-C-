@@ -6,8 +6,7 @@
 using geometry_detail::Near;
 Ellipse::Ellipse(Point first, Point second, double distanceSum)
     : first_(first), second_(second), distanceSum_(distanceSum) {
-    if (distanceSum < 0 || (distanceSum < Distance(first, second) &&
-                           !Near(distanceSum, Distance(first, second)))) {
+    if (!std::isfinite(distanceSum) || distanceSum <= Distance(first, second)) {
         throw std::invalid_argument("Invalid ellipse axes");
     }
 }
@@ -85,6 +84,9 @@ void Ellipse::Reflect(const Line& axis) {
     second_ = geometry_detail::Reflected(second_, axis);
 }
 void Ellipse::Scale(const Point& center, double coefficient) {
+    if (!std::isfinite(coefficient) || coefficient == 0) {
+        throw std::invalid_argument("Invalid scale coefficient");
+    }
     first_ = geometry_detail::Scaled(first_, center, coefficient);
     second_ = geometry_detail::Scaled(second_, center, coefficient);
     distanceSum_ *= std::abs(coefficient);

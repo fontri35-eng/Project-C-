@@ -7,3 +7,6 @@ cmake-build-*/
 *.a
 *.out
 *.zip
+
+shapes.txt
+shapes.txt.tmp

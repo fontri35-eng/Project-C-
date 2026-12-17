@@ -2,10 +2,49 @@
 #include "detail.hpp"
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
 #include <utility>
 namespace {
 using geometry_detail::Cross;
 using geometry_detail::epsilon;
+bool OnSegment(Point a, Point b, Point p) {
+    return std::abs(Cross(a, b, p)) <= epsilon * Distance(a, b) &&
+           p.x >= std::min(a.x, b.x) - epsilon && p.x <= std::max(a.x, b.x) + epsilon &&
+           p.y >= std::min(a.y, b.y) - epsilon && p.y <= std::max(a.y, b.y) + epsilon;
+}
+
+bool Intersect(Point a, Point b, Point c, Point d) {
+    if (OnSegment(a, b, c) || OnSegment(a, b, d) ||
+        OnSegment(c, d, a) || OnSegment(c, d, b)) {
+        return true;
+    }
+    return Cross(a, b, c) * Cross(a, b, d) < 0 &&
+           Cross(c, d, a) * Cross(c, d, b) < 0;
+}
+
+void Validate(const std::vector<Point>& points) {
+    const auto n = points.size();
+    if (n < 3) {
+        throw std::invalid_argument("At least three vertices required");
+    }
+    for (std::size_t i = 0; i < n; ++i) {
+        const Point a = points[i];
+        const Point b = points[(i + 1) % n];
+        const Point c = points[(i + 2) % n];
+        if (a == b || OnSegment(a, b, c) || OnSegment(b, c, a)) {
+            throw std::invalid_argument("Repeated vertex or overlapping edges");
+        }
+        for (std::size_t j = i + 2; j < n; ++j) {
+            if (i == 0 && j == n - 1) {
+                continue;
+            }
+            if (Intersect(a, b, points[j], points[(j + 1) % n])) {
+                throw std::invalid_argument("Self-intersecting polygon");
+            }
+        }
+    }
+}
+
 template <class Match>
 bool MatchVertexOrders(std::size_t count, Match match) {
     for (std::size_t start = 0; start < count; ++start) {
@@ -63,8 +102,10 @@ bool MatchSimilarity(const Polygon& first, const Shape& shape, bool unitScale) {
     });
 }
 }
-Polygon::Polygon(std::vector<Point> points) : vertices(std::move(points)) {}
-Polygon::Polygon(std::initializer_list<Point> points) : vertices(points) {}
+Polygon::Polygon(std::vector<Point> points) : vertices(std::move(points)) {
+    Validate(vertices);
+}
+Polygon::Polygon(std::initializer_list<Point> points) : Polygon(std::vector<Point>(points)) {}
 std::size_t Polygon::VerticesCount() const { return vertices.size(); }
 const std::vector<Point>& Polygon::GetVertices() const { return vertices; }
 bool Polygon::IsConvex() const {
@@ -119,9 +160,7 @@ bool Polygon::ContainsPoint(const Point& point) const {
     for (std::size_t i = 0; i < vertices.size(); ++i) {
         const Point& a = vertices[i];
         const Point& b = vertices[(i + 1) % vertices.size()];
-        if (std::abs(Cross(a, b, point)) <= epsilon * Distance(a, b) &&
-            point.x >= std::min(a.x, b.x) - epsilon && point.x <= std::max(a.x, b.x) + epsilon &&
-            point.y >= std::min(a.y, b.y) - epsilon && point.y <= std::max(a.y, b.y) + epsilon) {
+        if (OnSegment(a, b, point)) {
             return true;
         }
         if ((a.y > point.y) != (b.y > point.y)) {
@@ -146,6 +185,9 @@ void Polygon::Reflect(const Line& axis) {
     }
 }
 void Polygon::Scale(const Point& center, double coefficient) {
+    if (!std::isfinite(coefficient) || coefficient == 0) {
+        throw std::invalid_argument("Invalid scale coefficient");
+    }
     const Point pivot = center;
     for (Point& vertex : vertices) {
         vertex = geometry_detail::Scaled(vertex, pivot, coefficient);
